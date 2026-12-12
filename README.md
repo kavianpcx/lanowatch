@@ -6,15 +6,44 @@
 
 ## Host on Linux
 
-Run as root on a Debian/Ubuntu x86-64 VPS with systemd. The start command asks which public HTTPS port to use. For automatic HTTPS, allow inbound TCP **80 and 443**. If you already have a trusted certificate and key, you can choose a different port and allow **only that TCP port**. Keep the private backend port off the firewall.
+Run these commands as **root** on a Debian/Ubuntu x86-64 VPS with **systemd**. Choose one HTTPS setup:
 
-**1. Download once**
+- **Standard:** Use public TCP **443**. For automatic certificate setup, allow inbound **80 and 443**.
+- **Your own port:** Use any free public TCP port. If you already have a trusted certificate and matching private key, open only your chosen port. Keep the Lanowatch backend private.
+- **Existing HTTPS proxy:** Use the [advanced proxy instructions](docs/linux-server.md#custom-https-port-with-an-existing-proxy) instead of running the managed proxy below.
+
+**1. Download or update**
 
 ```bash
-apt update && apt install -y git curl ca-certificates iproute2 util-linux openssl && \
-git clone --depth=1 https://github.com/kavianpcx/lanowatch.git "$HOME/lanowatch-managed" && \
-bash "$HOME/lanowatch-managed/scripts/setup-managed-https.sh" --download-only
+(
+  set -e
+  app="$HOME/lanowatch-managed"
+  repo="https://github.com/kavianpcx/lanowatch.git"
+  missing=0
+  for tool in git curl ip ss flock openssl runuser; do
+    command -v "$tool" >/dev/null || missing=1
+  done
+  if [ "$missing" = 1 ] || [ ! -s /etc/ssl/certs/ca-certificates.crt ]; then
+    apt update && apt install -y git curl ca-certificates iproute2 util-linux openssl || exit 1
+  fi
+  if [ ! -e "$app" ] && [ ! -L "$app" ]; then
+    git clone --depth=1 --branch main "$repo" "$app"
+  elif [ ! -L "$app" ] && [ -d "$app/.git" ] &&
+       [ "$(git -C "$app" remote get-url origin)" = "$repo" ] &&
+       [ "$(git -C "$app" branch --show-current)" = main ] &&
+       state=$(git -C "$app" status --porcelain --untracked-files=no) && [ -z "$state" ]; then
+    git -C "$app" pull --ff-only --no-rebase origin main
+    [ "$(git -C "$app" rev-parse HEAD)" = "$(git -C "$app" rev-parse FETCH_HEAD)" ] ||
+      { echo "Local commits in $app were kept; setup did not run." >&2; exit 1; }
+  else
+    echo "Setup did not change $app. Use a clean checkout of the official main branch." >&2
+    exit 1
+  fi
+  bash "$app/scripts/setup-managed-https.sh" --download-only
+)
 ```
+
+This command doesn't stop a running server. To restart after updating, stop the old server with **Ctrl+C** when the room is empty, then run step 2.
 
 **2. Start the server**
 
@@ -22,12 +51,12 @@ bash "$HOME/lanowatch-managed/scripts/setup-managed-https.sh" --download-only
 bash "$HOME/lanowatch-managed/scripts/setup-managed-https.sh"
 ```
 
-1. Accept the detected public IP or enter your public IP or domain.
-2. At **Public HTTPS TCP port**, press **Enter** for 443 or type your own free port. For a different port, enter the paths to the trusted certificate and matching private key when asked.
-3. Choose **1 — Direct** (one room, no code; trusted users only) or **2 — Shared** (rooms with codes). Press **Enter** to skip link imports.
-4. Leave the terminal open. Paste the entire **`CONNECT URL`** into **Server address** in the client, including the port if one is shown.
+1. Enter your public IPv4 address or domain. If the detected address is correct, press **Enter**.
+2. At **Public HTTPS TCP port**, press **Enter** for 443 or type your own free port. For a nonstandard port, the setup asks for the paths to your trusted certificate and private key.
+3. Choose **1 — Direct** for one room with no code (trusted users only), or **2 — Shared** for rooms with invite codes. Press **Enter** to skip optional link imports.
+4. Keep the terminal open. Paste the entire **`CONNECT URL`** into **Server address** in every client, including the port if shown.
 
-[Custom ports](docs/linux-server.md#custom-https-port-with-a-certificate) · [Existing proxies, upgrades and background service](docs/linux-server.md)
+[Custom HTTPS details](docs/linux-server.md#custom-https-port-with-a-certificate) · [Existing proxies and background service](docs/linux-server.md)
 
 ## Join and watch
 
