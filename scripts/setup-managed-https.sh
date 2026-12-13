@@ -3,10 +3,10 @@
 set -euo pipefail
 
 readonly service_user=lanowatch-svc unit=lanowatch-managed-https.service
-readonly install_dir=/opt/lanowatch-managed-0.3.4 state_dir=/var/lib/lanowatch-managed-https
+readonly install_dir=/opt/lanowatch-managed-0.3.5 state_dir=/var/lib/lanowatch-managed-https
 readonly caddy_version=2.11.9
 readonly caddy_archive_sha=5b8cb7faf8726a2028ad96a66e54e6e81e8f361bc6175e5d22bbd997cc5177fb
-readonly lanowatch_sha=e5981b54d5debadbcb752188cee4eed80a63178cc5f8aacf4de460e6ed52458e
+readonly lanowatch_sha=e47cbcfca33452777580c37475c14385e1c1930039203cf87eceb2252a9d52cf
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
 
@@ -94,7 +94,7 @@ write_caddyfile() {
 }
 
 prompt_setup() {
-  local detected entered label entry
+  local detected entered label entry option
   local -a entries
   detected=$(detect_public_ipv4) || detected=''
   if [[ -n $detected ]]; then
@@ -107,7 +107,19 @@ prompt_setup() {
   select_tls
   public_url="https://$authority/"
   printf 'Connection URL: %s\n' "$public_url"
-  room_mode=${LANOWATCH_ROOM_MODE:-direct}
+  if [[ -n ${LANOWATCH_ROOM_MODE:-} ]]; then
+    room_mode=${LANOWATCH_ROOM_MODE,,}
+  else
+    printf '%s\n' 'Room mode:' \
+      '1  Direct: one room; everyone who connects can add and control media.' \
+      '2  Shared: invite-code rooms; the room creator is host and manages media access.'
+    read -rp 'Choose [1/2, Enter for Direct]: ' option || option=''
+    case "${option,,}" in
+      ''|1|direct) room_mode=direct ;;
+      2|shared) room_mode=shared ;;
+      *) die 'Choose 1 (Direct) or 2 (Shared).' ;;
+    esac
+  fi
   case "$room_mode" in direct|shared) ;; *) die 'LANOWATCH_ROOM_MODE must be direct or shared.' ;; esac
 
   source_hosts=${LANOWATCH_VIDEO_SOURCE_HOSTS:-}
@@ -148,7 +160,8 @@ if [[ ${1:-} == --print-plan && $# -eq 1 ]]; then
 fi
 if [[ ${1:-} == --help && $# -eq 1 ]]; then
   printf '%s\n' 'Usage: bash scripts/setup-managed-https.sh [--download-only]' \
-    'Default: enter a public address; TCP 80 and 443 are used for trusted HTTPS automatically.' \
+    'Startup asks for a public address and room mode. Press Enter to choose Direct.' \
+    'Default HTTPS uses TCP 80 and 443 to obtain a trusted certificate automatically.' \
     'Custom HTTPS: append :port to your public address; TCP 80 and that port must be reachable for automatic certificates.' \
     'For an existing certificate, set LANOWATCH_TLS_CERT and LANOWATCH_TLS_KEY before starting.' \
     'Optional: set LANOWATCH_ROOM_MODE=shared or LANOWATCH_VIDEO_SOURCE_HOSTS to configure rooms and trusted media-link hosts.' \
@@ -180,7 +193,7 @@ if [[ $mode == --download-only ]]; then
   temp=$(mktemp -d "$install_dir/.download.XXXXXXXX")
   trap 'rm -rf -- "$temp"' EXIT
   if [[ ! -e "$install_dir/lanowatch" && ! -L "$install_dir/lanowatch" ]]; then
-    download https://github.com/kavianpcx/lanowatch/releases/download/v0.3.4/lanowatch-server-v0.3.4-linux-amd64.tar.gz "$temp/lanowatch.tar.gz"
+    download https://github.com/kavianpcx/lanowatch/releases/download/v0.3.5/lanowatch-server-v0.3.5-linux-amd64.tar.gz "$temp/lanowatch.tar.gz"
     tar -xOzf "$temp/lanowatch.tar.gz" ./lanowatch > "$temp/lanowatch"
     check_hash "$temp/lanowatch" "$lanowatch_sha" || die 'The Lanowatch binary did not match its pinned checksum.'
     install -m 755 "$temp/lanowatch" "$install_dir/lanowatch"

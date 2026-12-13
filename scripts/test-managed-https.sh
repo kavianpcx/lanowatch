@@ -12,23 +12,28 @@ STUB
 chmod +x "$fixture/ip"
 export PATH="$fixture:$PATH" MOCK_ROUTE_IP=8.8.4.4
 [[ $(bash "$setup" --print-detected-ip) == 8.8.4.4 ]]
-plan=$(printf '\n' | bash "$setup" --print-plan)
+plan=$(printf '\n\n' | bash "$setup" --print-plan)
 grep -Fx 'Address: https://8.8.4.4/' <<< "$plan"
 grep -Fx 'Mode: direct' <<< "$plan"
 grep -Fx 'Link hosts: off' <<< "$plan"
+plan=$(printf '8.8.4.4\n1\n' | bash "$setup" --print-plan)
+grep -Fx 'Mode: direct' <<< "$plan"
 
 export MOCK_ROUTE_IP=10.1.2.3
 ! bash "$setup" --print-detected-ip >/dev/null 2>&1 || exit 1
-plan=$(printf 'watch.lanowatch.org\n' | LANOWATCH_ROOM_MODE=shared \
+plan=$(printf 'watch.lanowatch.org\n2\n' | \
   LANOWATCH_VIDEO_SOURCE_HOSTS=media.lanowatch.org,files.lanowatch.org bash "$setup" --print-plan)
 grep -Fx 'Address: https://watch.lanowatch.org/' <<< "$plan"
 grep -Fx 'Mode: shared' <<< "$plan"
 grep -Fx 'Link hosts: media.lanowatch.org,files.lanowatch.org' <<< "$plan"
+plan=$(printf 'watch.lanowatch.org\n' | LANOWATCH_ROOM_MODE=shared bash "$setup" --print-plan)
+grep -Fx 'Mode: shared' <<< "$plan"
 
 for invalid in '*.lanowatch.org' 'https://files.lanowatch.org' '127.0.0.1' 'files.lanowatch.org,' 'files.lanowatch.org:8443' 'server.home.arpa'; do
   if printf '8.8.4.4\n' | LANOWATCH_VIDEO_SOURCE_HOSTS="$invalid" bash "$setup" --print-plan >/dev/null 2>&1; then exit 1; fi
 done
 if printf '8.8.4.4\n' | LANOWATCH_ROOM_MODE=2 bash "$setup" --print-plan >/dev/null 2>&1; then exit 1; fi
+if printf '8.8.4.4\n3\n' | bash "$setup" --print-plan >/dev/null 2>&1; then exit 1; fi
 
 bash "$setup" --print-caddyfile 8.8.4.4 | grep -F 'profile shortlived'
 bash "$setup" --print-caddyfile watch.lanowatch.org | grep -Fx 'https://watch.lanowatch.org {'
@@ -55,7 +60,7 @@ if LANOWATCH_TLS_CERT=cert bash "$setup" --print-caddyfile watch.lanowatch.org:8
   done
 )
 
-plan=$(printf 'watch.lanowatch.org:19443\n' | bash "$setup" --print-plan)
+plan=$(printf 'watch.lanowatch.org:19443\n\n' | bash "$setup" --print-plan)
 grep -Fx 'Address: https://watch.lanowatch.org:19443/' <<< "$plan"
 grep -Fx 'Private backend: 127.0.0.1:8080' <<< "$plan"
 plan=$(printf '8.8.4.4:8080\n' | bash "$setup" --print-plan)

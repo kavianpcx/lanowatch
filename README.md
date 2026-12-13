@@ -33,8 +33,10 @@ bash "$HOME/lanowatch-managed/scripts/setup-managed-https.sh"
 ```
 
 1. If the detected public address is correct, press **Enter**. Otherwise enter your public IPv4 or domain. For a custom port, add `:8433` to your address.
-2. The default is **Direct** mode and starts without extra questions. To use invite-code rooms, start with `LANOWATCH_ROOM_MODE=shared bash "$HOME/lanowatch-managed/scripts/setup-managed-https.sh"`.
+2. Choose **1 (Direct)** or **2 (Shared)** when asked. Enter selects Direct. In Direct, anyone who connects can add and control media in the single room. In Shared, each person can create a room or join with its code; the creator is host and can allow or revoke other members' media access and remove them. Share the room code with friends who should join.
 3. Keep the terminal open. Copy the complete **`CONNECT URL`** into **Server address** in every client.
+
+For unattended setup, `LANOWATCH_ROOM_MODE=direct` or `LANOWATCH_ROOM_MODE=shared` selects the mode without the prompt.
 
 For a custom port such as **8433**, TCP **80** and **8433** must be open so Caddy can issue a trusted certificate. If TCP 80 cannot be opened, use the [existing HTTPS proxy](docs/linux-server.md#custom-https-port-with-an-existing-proxy) or provide an already trusted certificate as described in the [advanced HTTPS guide](docs/linux-server.md#custom-https-port).
 
@@ -55,14 +57,14 @@ For a custom port such as **8433**, TCP **80** and **8433** must be open so Cadd
 | Mac with Apple silicon | [Lanowatch.app preview ZIP](https://github.com/kavianpcx/lanowatch/releases/download/v0.3.0/lanowatch-macos-arm64-preview.zip) · Extract and open the app |
 | Android | [Preview APK](https://github.com/kavianpcx/lanowatch/releases/download/v0.2.0/afterglow-client-v0.2.0-android-preview.apk) · Opens as **Afterglow Watch Preview** |
 | iPhone, iPad and browser | Open the host’s HTTPS address. No download. |
-| Linux VPS (x86-64) | [Server archive](https://github.com/kavianpcx/lanowatch/releases/download/v0.3.4/lanowatch-server-v0.3.4-linux-amd64.tar.gz) · See [Host on Linux](#host-on-linux) |
+| Linux VPS (x86-64) | [Server archive](https://github.com/kavianpcx/lanowatch/releases/download/v0.3.5/lanowatch-server-v0.3.5-linux-amd64.tar.gz) · See [Host on Linux](#host-on-linux) |
 
 On **iPhone or iPad**, open the room URL in Safari. To keep it on your Home Screen, use **Share → Add to Home Screen** and enable **Open as Web App** if offered. [Apple’s instructions](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/27/ios/27)
 
 <details>
 <summary>Checksums and preview notes</summary>
 
-[Server v0.3.4 release](https://github.com/kavianpcx/lanowatch/releases/tag/v0.3.4) · [Server SHA-256](https://github.com/kavianpcx/lanowatch/releases/download/v0.3.4/LANOWATCH-SHA256SUMS.txt) · [Linux desktop v0.3.1 SHA-256](https://github.com/kavianpcx/lanowatch/releases/download/v0.3.1/LANOWATCH-SHA256SUMS.txt) · [Windows and Mac SHA-256](https://github.com/kavianpcx/lanowatch/releases/download/v0.3.0/LANOWATCH-DESKTOP-SHA256SUMS.txt)
+[Server v0.3.5 release](https://github.com/kavianpcx/lanowatch/releases/tag/v0.3.5) · [Server SHA-256](https://github.com/kavianpcx/lanowatch/releases/download/v0.3.5/LANOWATCH-SHA256SUMS.txt) · [Linux desktop v0.3.1 SHA-256](https://github.com/kavianpcx/lanowatch/releases/download/v0.3.1/LANOWATCH-SHA256SUMS.txt) · [Windows and Mac SHA-256](https://github.com/kavianpcx/lanowatch/releases/download/v0.3.0/LANOWATCH-DESKTOP-SHA256SUMS.txt)
 
 The Windows installer is not Authenticode-signed. The macOS preview is Apple silicon only and is not notarized. The Android preview still uses its original signing identity and opens as **Afterglow Watch Preview**. If your device blocks a preview, use the browser.
 
