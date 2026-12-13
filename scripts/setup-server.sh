@@ -86,7 +86,7 @@ install_dir="$HOME/lanowatch-server-0.3.4"
 binary="$install_dir/lanowatch"
 # SHA-256 of ./lanowatch inside the official v0.3.4 archive above.
 # Update these together when pinning a different server package.
-binary_sha=c64e0c32724d5864424bfbc5c182b81576a7fd0fca71230eb846076542bb5cf4
+binary_sha=e5981b54d5debadbcb752188cee4eed80a63178cc5f8aacf4de460e6ed52458e
 verify_binary() {
   local sum
   [[ -f $1 && ! -L $1 && -x $1 ]] || return 1

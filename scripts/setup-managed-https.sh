@@ -6,7 +6,7 @@ readonly service_user=lanowatch-svc unit=lanowatch-managed-https.service
 readonly install_dir=/opt/lanowatch-managed-0.3.4 state_dir=/var/lib/lanowatch-managed-https
 readonly caddy_version=2.11.9
 readonly caddy_archive_sha=5b8cb7faf8726a2028ad96a66e54e6e81e8f361bc6175e5d22bbd997cc5177fb
-readonly lanowatch_sha=c64e0c32724d5864424bfbc5c182b81576a7fd0fca71230eb846076542bb5cf4
+readonly lanowatch_sha=e5981b54d5debadbcb752188cee4eed80a63178cc5f8aacf4de460e6ed52458e
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
 
