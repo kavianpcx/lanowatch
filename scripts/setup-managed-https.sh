@@ -3,10 +3,10 @@
 set -euo pipefail
 
 readonly service_user=lanowatch-svc unit=lanowatch-managed-https.service
-readonly install_dir=/opt/lanowatch-managed-0.3.3 state_dir=/var/lib/lanowatch-managed-https
+readonly install_dir=/opt/lanowatch-managed-0.3.4 state_dir=/var/lib/lanowatch-managed-https
 readonly caddy_version=2.11.9
 readonly caddy_archive_sha=5b8cb7faf8726a2028ad96a66e54e6e81e8f361bc6175e5d22bbd997cc5177fb
-readonly lanowatch_sha=9c61e47882f498fd8dd472fbe18f0bc9b925e299f3ad57024e40e4ed980d27fd
+readonly lanowatch_sha=c64e0c32724d5864424bfbc5c182b81576a7fd0fca71230eb846076542bb5cf4
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
 
@@ -52,20 +52,10 @@ detect_public_ipv4() {
 }
 
 select_tls() {
-  local prompt=${1:-no}
   static_tls=0
-  if [[ $public_port != 443 && $prompt == yes ]]; then
-    printf 'TCP %s uses an existing trusted HTTPS certificate; automatic issuance is not attempted.\n' "$public_port"
-    if [[ -z ${LANOWATCH_TLS_CERT:-} ]]; then
-      read -rp 'Trusted certificate full-chain PEM path: ' LANOWATCH_TLS_CERT || die 'No certificate path entered.'
-    fi
-    if [[ -z ${LANOWATCH_TLS_KEY:-} ]]; then
-      read -rp 'Matching private-key PEM path (path only, not key contents): ' LANOWATCH_TLS_KEY || die 'No key path entered.'
-    fi
-  fi
   if [[ -n ${LANOWATCH_TLS_CERT:-} && -n ${LANOWATCH_TLS_KEY:-} ]]; then
     static_tls=1
-  elif [[ $public_port != 443 || -n ${LANOWATCH_TLS_CERT:-} || -n ${LANOWATCH_TLS_KEY:-} ]]; then
+  elif [[ -n ${LANOWATCH_TLS_CERT:-} || -n ${LANOWATCH_TLS_KEY:-} ]]; then
     die 'Provide both a trusted certificate full-chain path and its matching private-key path (LANOWATCH_TLS_CERT and LANOWATCH_TLS_KEY).'
   fi
   [[ $backend_port != "$public_port" && ( $static_tls == 1 || $backend_port != 80 ) ]] ||
@@ -91,6 +81,7 @@ parse_host() {
 
 write_caddyfile() {
   printf '{\n\tadmin off\n\tskip_install_trust\n\tservers {\n\t\tprotocols h1 h2\n\t}\n'
+  if [[ $public_port != 443 && $static_tls == 0 ]]; then printf '\thttps_port %s\n' "$public_port"; fi
   if ((is_ip)); then printf '\tdefault_sni %s\n' "$host"; fi
   if ((static_tls)); then printf '\tauto_https off\n'; fi
   printf '}\n\nhttps://%s {\n' "$authority"
@@ -103,36 +94,23 @@ write_caddyfile() {
 }
 
 prompt_setup() {
-  local detected entered address port option label entry
+  local detected entered label entry
   local -a entries
   detected=$(detect_public_ipv4) || detected=''
   if [[ -n $detected ]]; then
-    read -rp "Public address [$detected; Enter to use it]: " entered || die 'No address entered.'
+    read -rp "Public address [$detected; Enter to use it, or add :port]: " entered || die 'No address entered.'
     entered=${entered:-$detected}
   else
     read -rp 'Public address (IPv4 from your VPS panel, or your domain): ' entered || die 'No address entered.'
   fi
-  # Preserve existing host:port input; otherwise choose the port separately.
-  address=${entered,,}
-  address=${address#https://}
-  address=${address%/}
   parse_host "$entered"
-  if [[ $address != *:* ]]; then
-    read -rp 'Public HTTPS TCP port [443; Enter for standard HTTPS]: ' port || die 'No port choice entered.'
-    if [[ -n $port ]]; then
-      valid_port "$port" || die 'Public HTTPS TCP port must be between 1 and 65535.'
-      parse_host "$host:$port"
-    fi
-  fi
-  select_tls yes
+  select_tls
   public_url="https://$authority/"
   printf 'Connection URL: %s\n' "$public_url"
-  printf '%s\n' '1  Direct: URL only; anyone who can reach it can join.' '2  Shared: separate rooms with invite codes.'
-  read -rp 'Room mode [1/2, default 1]: ' option || option=''
-  case "$option" in ''|1) room_mode=direct ;; 2) room_mode=shared ;; *) die 'Choose 1 or 2.' ;; esac
+  room_mode=${LANOWATCH_ROOM_MODE:-direct}
+  case "$room_mode" in direct|shared) ;; *) die 'LANOWATCH_ROOM_MODE must be direct or shared.' ;; esac
 
-  printf '%s\n' 'Optional: allow direct video/subtitle links from exact hostnames you trust.'
-  read -rp 'Trusted link hosts, comma-separated (Enter to skip): ' source_hosts || source_hosts=''
+  source_hosts=${LANOWATCH_VIDEO_SOURCE_HOSTS:-}
   if [[ -n $source_hosts ]]; then
     # Scope only: the server still validates DNS, TLS and every source.
     source_hosts=${source_hosts,,}
@@ -170,8 +148,10 @@ if [[ ${1:-} == --print-plan && $# -eq 1 ]]; then
 fi
 if [[ ${1:-} == --help && $# -eq 1 ]]; then
   printf '%s\n' 'Usage: bash scripts/setup-managed-https.sh [--download-only]' \
-    'Default: use TCP 80 and 443 to obtain a trusted certificate automatically.' \
-    'Custom HTTPS: choose any available TCP port. Enter the trusted certificate and key paths when asked (or set LANOWATCH_TLS_CERT and LANOWATCH_TLS_KEY).' \
+    'Default: enter a public address; TCP 80 and 443 are used for trusted HTTPS automatically.' \
+    'Custom HTTPS: append :port to your public address; TCP 80 and that port must be reachable for automatic certificates.' \
+    'For an existing certificate, set LANOWATCH_TLS_CERT and LANOWATCH_TLS_KEY before starting.' \
+    'Optional: set LANOWATCH_ROOM_MODE=shared or LANOWATCH_VIDEO_SOURCE_HOSTS to configure rooms and trusted media-link hosts.' \
     'Optional: set LANOWATCH_BACKEND_PORT to a free private loopback port (default 8080, or 8081 when the public port is 8080).'
   exit
 fi
@@ -200,7 +180,7 @@ if [[ $mode == --download-only ]]; then
   temp=$(mktemp -d "$install_dir/.download.XXXXXXXX")
   trap 'rm -rf -- "$temp"' EXIT
   if [[ ! -e "$install_dir/lanowatch" && ! -L "$install_dir/lanowatch" ]]; then
-    download https://github.com/kavianpcx/lanowatch/releases/download/v0.3.3/lanowatch-server-v0.3.3-linux-amd64.tar.gz "$temp/lanowatch.tar.gz"
+    download https://github.com/kavianpcx/lanowatch/releases/download/v0.3.4/lanowatch-server-v0.3.4-linux-amd64.tar.gz "$temp/lanowatch.tar.gz"
     tar -xOzf "$temp/lanowatch.tar.gz" ./lanowatch > "$temp/lanowatch"
     check_hash "$temp/lanowatch" "$lanowatch_sha" || die 'The Lanowatch binary did not match its pinned checksum.'
     install -m 755 "$temp/lanowatch" "$install_dir/lanowatch"
@@ -284,7 +264,11 @@ started=1
 if ((static_tls)); then
   printf 'Checking the supplied HTTPS certificate on TCP %s.\n' "$public_port"
 else
-  printf '%s\n' 'Waiting for a trusted HTTPS certificate. The VPS must accept TCP 80 and 443.'
+  if [[ $public_port == 443 ]]; then
+    printf '%s\n' 'Waiting for a trusted HTTPS certificate. The VPS must accept TCP 80 and 443.'
+  else
+    printf 'Waiting for a trusted HTTPS certificate. The VPS must accept TCP 80 and %s.\n' "$public_port"
+  fi
 fi
 proxy_config() {
   curl --noproxy '*' --proto '=https' --connect-to "$host:$public_port:127.0.0.1:$public_port" \

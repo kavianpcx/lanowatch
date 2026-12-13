@@ -13,12 +13,12 @@ For the manual examples, download the Linux **server** archive and its **Server 
 ```bash
 sha256sum --strict -c LANOWATCH-SHA256SUMS.txt
 mkdir -p "$HOME/lanowatch-server"
-tar -xzf lanowatch-server-v0.3.3-linux-amd64.tar.gz -C "$HOME/lanowatch-server"
+tar -xzf lanowatch-server-v0.3.4-linux-amd64.tar.gz -C "$HOME/lanowatch-server"
 cd "$HOME/lanowatch-server"
 ./lanowatch --version
 ```
 
-Continue only if the checksum reports `OK` and the executable reports `0.3.3`. This is the Linux server package, not the Windows or Linux desktop client. If migrating an existing systemd service from the old `afterglow` filename, update its `ExecStart` to point to the extracted `lanowatch`. Clients can keep the same server URL.
+Continue only if the checksum reports `OK` and the executable reports `0.3.4`. This is the Linux server package, not the Windows or Linux desktop client. If migrating an existing systemd service from the old `afterglow` filename, update its `ExecStart` to point to the extracted `lanowatch`. Clients can keep the same server URL.
 
 ### Private SSH test
 
@@ -192,7 +192,7 @@ bash "$HOME/lanowatch-managed/scripts/setup-managed-https.sh" --download-only
 
 When the room is empty, stop the old server with **Ctrl+C** and run the [Start command](../README.md#host-on-linux). Existing clients keep the server URL. Active rooms and chat do not survive a server restart.
 
-To return to 0.3.2, stop 0.3.3 and run these commands in Bash. This requires the previously downloaded 0.3.2 binary and keeps its original checksum checks:
+To return to 0.3.2, stop 0.3.4 and run these commands in Bash. This requires the previously downloaded 0.3.2 binary and keeps its original checksum checks:
 
 ```bash
 git -C "$HOME/lanowatch-managed" fetch --depth=1 origin d0c7083ebbce1e95361c1100f400e5ff17a0866f
@@ -200,24 +200,22 @@ bash <(git -C "$HOME/lanowatch-managed" show FETCH_HEAD:scripts/setup-managed-ht
 ```
 
 
-### Custom HTTPS port with a certificate
+### Custom HTTPS port
 
-Use the same [two commands in the README](../README.md#host-on-linux). Enter your
-hostname or public IPv4, choose a free TCP port, and supply the full-chain PEM
-and matching private-key PEM paths when prompted. The certificate must already
-be trusted for that domain or IP. This mode does not request or renew a
-certificate and does not use ports 80 or 443 unless you specifically selected
-one of them. Restart the managed server after renewing its certificate.
-Alternatively, set `LANOWATCH_TLS_CERT` and `LANOWATCH_TLS_KEY` before starting;
-`host:port` input is also accepted.
+Use the same [two commands in the README](../README.md#host-on-linux). In the
+address prompt, enter your public hostname or IPv4 with the port, for example
+`watch.your-domain.tld:8433`. Caddy obtains a trusted certificate automatically
+when inbound TCP 80 and the chosen HTTPS port are reachable. The client address
+will include the port, such as `https://watch.your-domain.tld:8433/`. Always
+copy the exact **`CONNECT URL`**.
 
-For instance, on public TCP **9443** the client URL is
-`https://watch.your-domain.tld:9443/`. Always copy the exact **`CONNECT URL`**.
-Allow inbound TCP on the chosen port only. The backend listens on loopback,
-normally 8080 (8081 when the chosen public port is 8080); do not open it to the
-internet. If needed, set `LANOWATCH_BACKEND_PORT` to a free, different port.
-If you do not have a certificate, use the standard automatic HTTPS mode on
-80/443 or an existing trusted HTTPS proxy. Do not ignore certificate warnings.
+If TCP 80 cannot be opened, provide an existing trusted full-chain certificate
+and matching key by setting `LANOWATCH_TLS_CERT` and `LANOWATCH_TLS_KEY` before
+starting. This mode does not request or renew a certificate; restart the managed
+server after renewing it. The backend listens on loopback, normally 8080 (8081
+when the public port is 8080); do not open it to the internet. If needed, set
+`LANOWATCH_BACKEND_PORT` to a free, different port. Never ignore certificate
+warnings.
 
 ### Custom HTTPS port with an existing proxy
 
