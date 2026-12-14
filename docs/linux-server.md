@@ -13,12 +13,12 @@ For the manual examples, download the Linux **server** archive and its **Server 
 ```bash
 sha256sum --strict -c LANOWATCH-SHA256SUMS.txt
 mkdir -p "$HOME/lanowatch-server"
-tar -xzf lanowatch-server-v0.3.5-linux-amd64.tar.gz -C "$HOME/lanowatch-server"
+tar -xzf lanowatch-server-v0.3.6-linux-amd64.tar.gz -C "$HOME/lanowatch-server"
 cd "$HOME/lanowatch-server"
 ./lanowatch --version
 ```
 
-Continue only if the checksum reports `OK` and the executable reports `0.3.5`. This is the Linux server package, not the Windows or Linux desktop client. If migrating an existing systemd service from the old `afterglow` filename, update its `ExecStart` to point to the extracted `lanowatch`. Clients can keep the same server URL.
+Continue only if the checksum reports `OK` and the executable reports `0.3.6`. This is the Linux server package, not the Windows or Linux desktop client. If migrating an existing systemd service from the old `afterglow` filename, update its `ExecStart` to point to the extracted `lanowatch`. Clients can keep the same server URL.
 
 ### Private SSH test
 
@@ -148,7 +148,7 @@ Open your own HTTPS hostname in a browser on the device that can't connect. You 
 curl -fsS https://watch.example.com/api/config
 ```
 
-- **DNS or certificate error:** Check the A/AAAA records and all inbound TCP 80/443 rules. On the VPS, run `sudo journalctl -u caddy -n 40 --no-pager` for certificate, proxy, and reachability errors.
+- **DNS or certificate error:** Check the A/AAAA records and inbound TCP 80 plus the selected public HTTPS port. On the VPS, run `sudo journalctl -u caddy -n 40 --no-pager` for certificate, proxy, and reachability errors.
 - **HTTPS 502:** Check that Lanowatch is still running and listening on the same address Caddy proxies, normally `127.0.0.1:8080`.
 - **Room code rejected:** Connect both clients to the exact same server URL; ask the host to copy the code from the active room. In Direct mode there is no code.
 - **Video plays on one device only:** Try a short browser-compatible MP4/WebM and check the other player's autoplay prompt. Confirm playback from both devices before adding a full-length film.
@@ -192,7 +192,7 @@ bash "$HOME/lanowatch-managed/scripts/setup-managed-https.sh" --download-only
 
 When the room is empty, stop the old server with **Ctrl+C** and run the [Start command](../README.md#host-on-linux). Existing clients keep the server URL. Active rooms and chat do not survive a server restart.
 
-To return to 0.3.2, stop 0.3.5 and run these commands in Bash. This requires the previously downloaded 0.3.2 binary and keeps its original checksum checks:
+To return to 0.3.2, stop 0.3.6 and run these commands in Bash. This requires the previously downloaded 0.3.2 binary and keeps its original checksum checks:
 
 ```bash
 git -C "$HOME/lanowatch-managed" fetch --depth=1 origin d0c7083ebbce1e95361c1100f400e5ff17a0866f
@@ -202,12 +202,12 @@ bash <(git -C "$HOME/lanowatch-managed" show FETCH_HEAD:scripts/setup-managed-ht
 
 ### Custom HTTPS port
 
-Use the same [two commands in the README](../README.md#host-on-linux). In the
-address prompt, enter your public hostname or IPv4 with the port, for example
-`watch.your-domain.tld:8433`. Caddy obtains a trusted certificate automatically
+Use the same [two commands in the README](../README.md#host-on-linux). Setup
+uses `LANOWATCH_PUBLIC_PORT` or the host-provided `PORT` when set. Otherwise,
+enter your public hostname or IPv4 with the assigned port, such as
+`watch.your-domain.tld:9443`. Caddy obtains a trusted certificate automatically
 when inbound TCP 80 and the chosen HTTPS port are reachable. The client address
-will include the port, such as `https://watch.your-domain.tld:8433/`. Always
-copy the exact **`CONNECT URL`**.
+includes the selected port. Always copy the exact **`CONNECT URL`**.
 
 If TCP 80 cannot be opened, provide an existing trusted full-chain certificate
 and matching key by setting `LANOWATCH_TLS_CERT` and `LANOWATCH_TLS_KEY` before

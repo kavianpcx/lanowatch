@@ -3,10 +3,10 @@
 set -euo pipefail
 
 readonly service_user=lanowatch-svc unit=lanowatch-managed-https.service
-readonly install_dir=/opt/lanowatch-managed-0.3.5 state_dir=/var/lib/lanowatch-managed-https
+readonly install_dir=/opt/lanowatch-managed-0.3.6 state_dir=/var/lib/lanowatch-managed-https
 readonly caddy_version=2.11.9
 readonly caddy_archive_sha=5b8cb7faf8726a2028ad96a66e54e6e81e8f361bc6175e5d22bbd997cc5177fb
-readonly lanowatch_sha=e47cbcfca33452777580c37475c14385e1c1930039203cf87eceb2252a9d52cf
+readonly lanowatch_sha=d32b269182d77e40106fdab5a7b7fa81fdf9f50ce0c3cb31e59c1882aa090fde
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
 
@@ -18,12 +18,13 @@ parse_authority() {
   authority=${authority#https://}
   authority=${authority%/}
   hostname=${authority%%:*}
-  public_port=443
   if [[ $authority == *:* ]]; then
     public_port=${authority#*:}
-    valid_port "$public_port" || { printf '%s\n' 'Port must be between 1 and 65535.' >&2; exit 1; }
+  else
+    public_port=${LANOWATCH_PUBLIC_PORT:-${PORT:-443}}
   fi
-  if [[ $public_port == 443 ]]; then authority=$hostname; fi
+  valid_port "$public_port" || { printf '%s\n' 'Port must be between 1 and 65535.' >&2; exit 1; }
+  if [[ $public_port == 443 ]]; then authority=$hostname; else authority=$hostname:$public_port; fi
   backend_port=${LANOWATCH_BACKEND_PORT:-8080}
   # A caller's explicit backend override is never changed. If the chosen
   # public port is the private default, move the default off that port.
@@ -60,6 +61,8 @@ select_tls() {
   fi
   [[ $backend_port != "$public_port" && ( $static_tls == 1 || $backend_port != 80 ) ]] ||
     die 'The private backend and public HTTPS proxy must use different ports.'
+  [[ $static_tls == 1 || $public_port != 80 ]] ||
+    die 'TCP 80 is reserved for automatic certificate validation; choose a different HTTPS port or provide a trusted certificate.'
 }
 
 parse_host() {
@@ -94,7 +97,7 @@ write_caddyfile() {
 }
 
 prompt_setup() {
-  local detected entered label entry option
+  local detected entered label entry option candidate assigned_port
   local -a entries
   detected=$(detect_public_ipv4) || detected=''
   if [[ -n $detected ]]; then
@@ -102,6 +105,14 @@ prompt_setup() {
     entered=${entered:-$detected}
   else
     read -rp 'Public address (IPv4 from your VPS panel, or your domain): ' entered || die 'No address entered.'
+  fi
+  candidate=${entered,,}
+  candidate=${candidate#https://}
+  candidate=${candidate%/}
+  if [[ $candidate != *:* && -z ${LANOWATCH_PUBLIC_PORT:-${PORT:-}} ]]; then
+    read -rp 'Public HTTPS port assigned to this server: ' assigned_port || die 'No public port entered.'
+    valid_port "$assigned_port" || die 'Enter a public port from 1 to 65535.'
+    entered="$candidate:$assigned_port"
   fi
   parse_host "$entered"
   select_tls
@@ -160,9 +171,9 @@ if [[ ${1:-} == --print-plan && $# -eq 1 ]]; then
 fi
 if [[ ${1:-} == --help && $# -eq 1 ]]; then
   printf '%s\n' 'Usage: bash scripts/setup-managed-https.sh [--download-only]' \
-    'Startup asks for a public address and room mode. Press Enter to choose Direct.' \
-    'Default HTTPS uses TCP 80 and 443 to obtain a trusted certificate automatically.' \
-    'Custom HTTPS: append :port to your public address; TCP 80 and that port must be reachable for automatic certificates.' \
+    'Startup asks for a public address, the assigned HTTPS port if not included, and room mode. Press Enter to choose Direct.' \
+    'Set PORT/LANOWATCH_PUBLIC_PORT or append :port to use a port already assigned to this server.' \
+    'Automatic certificates need TCP 80 and the selected HTTPS port reachable.' \
     'For an existing certificate, set LANOWATCH_TLS_CERT and LANOWATCH_TLS_KEY before starting.' \
     'Optional: set LANOWATCH_ROOM_MODE=shared or LANOWATCH_VIDEO_SOURCE_HOSTS to configure rooms and trusted media-link hosts.' \
     'Optional: set LANOWATCH_BACKEND_PORT to a free private loopback port (default 8080, or 8081 when the public port is 8080).'
@@ -193,7 +204,7 @@ if [[ $mode == --download-only ]]; then
   temp=$(mktemp -d "$install_dir/.download.XXXXXXXX")
   trap 'rm -rf -- "$temp"' EXIT
   if [[ ! -e "$install_dir/lanowatch" && ! -L "$install_dir/lanowatch" ]]; then
-    download https://github.com/kavianpcx/lanowatch/releases/download/v0.3.5/lanowatch-server-v0.3.5-linux-amd64.tar.gz "$temp/lanowatch.tar.gz"
+    download https://github.com/kavianpcx/lanowatch/releases/download/v0.3.6/lanowatch-server-v0.3.6-linux-amd64.tar.gz "$temp/lanowatch.tar.gz"
     tar -xOzf "$temp/lanowatch.tar.gz" ./lanowatch > "$temp/lanowatch"
     check_hash "$temp/lanowatch" "$lanowatch_sha" || die 'The Lanowatch binary did not match its pinned checksum.'
     install -m 755 "$temp/lanowatch" "$install_dir/lanowatch"

@@ -4,7 +4,7 @@ Active rooms and chat are kept in memory and clear when the server restarts. Gue
 
 ## Current packages
 
-- [Linux server 0.3.5](https://github.com/kavianpcx/lanowatch/releases/tag/v0.3.5): the release workflow runs Go module verification, vet, race tests, setup-port checks, and real HTTPS upload, streaming, and synchronized playback in Direct and Shared.
+- [Linux server 0.3.6](https://github.com/kavianpcx/lanowatch/releases/tag/v0.3.6): the release workflow runs Go module verification, vet, race tests, setup-port checks, and real HTTPS upload, streaming, and synchronized playback in Direct and Shared.
 - [Windows installer](https://github.com/kavianpcx/lanowatch/actions/runs/48554310107): the existing published EXE installed and opened both modes against the 0.3.3 server source. The published Linux desktop client also opened both modes against the exact 0.3.3 binary in a headless desktop run.
 - [Android preview](https://github.com/kavianpcx/lanowatch/actions/runs/48553731939/job/149177236861): the exact APK installed on an Android 15 emulator and passed playback synchronization, room creation and joining by code with server 0.3.2.
 - [Mac and iOS web](https://github.com/kavianpcx/lanowatch/actions/runs/48552863846/job/149174195497): the published Apple silicon preview ran against server 0.3.2, and iPhone-sized WebKit joined and synchronized MP4 playback. The Mac build isn't notarized. This was not a physical iPhone test.

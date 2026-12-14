@@ -80,13 +80,13 @@ if [[ $mode != ssh-test && $mode != download-only ]]; then
   public_url="https://$authority/"
 fi
 
-base=https://github.com/kavianpcx/lanowatch/releases/download/v0.3.5
-archive=lanowatch-server-v0.3.5-linux-amd64.tar.gz
-install_dir="$HOME/lanowatch-server-0.3.5"
+base=https://github.com/kavianpcx/lanowatch/releases/download/v0.3.6
+archive=lanowatch-server-v0.3.6-linux-amd64.tar.gz
+install_dir="$HOME/lanowatch-server-0.3.6"
 binary="$install_dir/lanowatch"
-# SHA-256 of ./lanowatch inside the official v0.3.5 archive above.
+# SHA-256 of ./lanowatch inside the official v0.3.6 archive above.
 # Update these together when pinning a different server package.
-binary_sha=e47cbcfca33452777580c37475c14385e1c1930039203cf87eceb2252a9d52cf
+binary_sha=d32b269182d77e40106fdab5a7b7fa81fdf9f50ce0c3cb31e59c1882aa090fde
 verify_binary() {
   local sum
   [[ -f $1 && ! -L $1 && -x $1 ]] || return 1

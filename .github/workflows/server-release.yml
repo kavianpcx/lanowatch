@@ -1,13 +1,13 @@
-name: Verify and release Lanowatch server 0.3.5
+name: Verify and release Lanowatch server 0.3.6
 on:
   push:
-    tags: ['v0.3.5']
+    tags: ['v0.3.6']
   workflow_dispatch:
     inputs:
       publish:
         type: boolean
         default: false
-        description: Publish tested Linux server 0.3.5 from the current main commit
+        description: Publish tested Linux server 0.3.6 from the current main commit
 permissions:
   contents: read
 
@@ -42,10 +42,10 @@ jobs:
           set -euo pipefail
           mkdir -p dist staging
           CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags='-s -w' -o staging/lanowatch .
-          test "$(staging/lanowatch --version)" = 0.3.5
-          printf '%s  %s\n' 'e47cbcfca33452777580c37475c14385e1c1930039203cf87eceb2252a9d52cf' staging/lanowatch | sha256sum --strict --check
+          test "$(staging/lanowatch --version)" = 0.3.6
+          printf '%s  %s\n' 'd32b269182d77e40106fdab5a7b7fa81fdf9f50ce0c3cb31e59c1882aa090fde' staging/lanowatch | sha256sum --strict --check
           cp README.md LICENSE staging/
-          archive=lanowatch-server-v0.3.5-linux-amd64.tar.gz
+          archive=lanowatch-server-v0.3.6-linux-amd64.tar.gz
           tar -czf "dist/$archive" -C staging .
           (cd dist && sha256sum "$archive" > LANOWATCH-SHA256SUMS.txt)
       - name: Verify real HTTPS streaming in Direct and Shared modes
@@ -57,13 +57,13 @@ jobs:
         with:
           name: lanowatch-tested-linux-server
           path: |
-            dist/lanowatch-server-v0.3.5-linux-amd64.tar.gz
+            dist/lanowatch-server-v0.3.6-linux-amd64.tar.gz
             dist/LANOWATCH-SHA256SUMS.txt
           if-no-files-found: error
           compression-level: 0
 
   publish:
-    if: (github.event_name == 'push' && github.ref == 'refs/tags/v0.3.5') || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
+    if: (github.event_name == 'push' && github.ref == 'refs/tags/v0.3.6') || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
     needs: verify
     runs-on: ubuntu-24.04
     permissions:
@@ -84,14 +84,14 @@ jobs:
           if [[ "$GITHUB_REF" == refs/heads/main ]]; then
             ref=git/ref/heads/main
           else
-            ref=git/ref/tags/v0.3.5
+            ref=git/ref/tags/v0.3.6
           fi
           test "$(gh api "repos/$GH_REPO/$ref" --jq .object.sha)" = "$BUILD_SHA"
           cd dist
-          file=lanowatch-server-v0.3.5-linux-amd64.tar.gz
+          file=lanowatch-server-v0.3.6-linux-amd64.tar.gz
           test -s "$file"
           sha256sum --check LANOWATCH-SHA256SUMS.txt
-          gh release create v0.3.5 --target "$BUILD_SHA" --latest \
-            --title 'Lanowatch server v0.3.5' \
-            --notes 'The managed VPS setup now asks you to choose Direct or Shared at startup; Enter selects Direct. Shared rooms retain the creator as host, with controls to grant and revoke media access and remove members. Standard HTTPS uses TCP 80/443; a custom HTTPS port such as 8433 obtains a trusted certificate automatically when TCP 80 and that port are reachable. Existing desktop and Android clients reconnect to the updated server and load its current web player. The release workflow verifies setup, runs race tests, and tests HTTPS upload, streaming, TLS and synchronized playback in Direct and Shared modes.' \
+          gh release create v0.3.6 --target "$BUILD_SHA" --latest \
+            --title 'Lanowatch server v0.3.6' \
+            --notes 'The managed VPS setup now asks you to choose Direct or Shared at startup; Enter selects Direct. Shared rooms retain the creator as host, with controls to grant and revoke media access and remove members. The assigned public HTTPS port can now come from LANOWATCH_PUBLIC_PORT or PORT, or be entered at setup; 443 is optional. Automatic certificates still require TCP 80 and the selected port to be reachable. Existing desktop and Android clients reconnect to the updated server and load its current web player. The release workflow verifies setup, runs race tests, and tests HTTPS upload, streaming, TLS and synchronized playback in Direct and Shared modes.' \
             "$file" LANOWATCH-SHA256SUMS.txt
